@@ -171,7 +171,7 @@ static protected function CreateGoldenPathActions(XComGameState NewGameState)
 
 	if (bSubmitLocally)
 	{
-		`XCOMGAME.GameRuleset.SubmitGameState(NewGameState);
+		`XCOMHISTORY.AddGameStateToHistory(NewGameState);
 	}
 }
 
@@ -191,7 +191,7 @@ static function ForceObjectivesCompleted (XComGameState NewGameState)
 	
 	if(bSubmitLocally)
 	{
-		`XCOMGAME.GameRuleset.SubmitGameState(NewGameState);
+		`XCOMHISTORY.AddGameStateToHistory(NewGameState);
 	}
 }
 
@@ -306,7 +306,7 @@ static protected function CreateActionableLeadResourceState (XComGameState NewGa
 
 	if (bSubmitLocally)
 	{
-		`XCOMGAME.GameRuleset.SubmitGameState(NewGameState);
+		`XCOMHISTORY.AddGameStateToHistory(NewGameState);
 	}
 }
 
