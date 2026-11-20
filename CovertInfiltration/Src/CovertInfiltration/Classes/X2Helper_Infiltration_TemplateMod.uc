@@ -256,16 +256,12 @@ static function PatchInfiltrationTemplates()
 				}
 				break;				
 			case eIMT_Category:
-				ItemTemplate = ItemTemplateManager.FindItemTemplate(Modifier.DataName);
-				if (ItemTemplate != none)
+				InfilTemplate = InfilTemplateManager.FindInfilTemplate(Modifier.DataName, eIMT_Category);
+				if (InfilTemplate != none)
 				{
-					InfilTemplate = InfilTemplateManager.GetInfilTemplateFromCategory(ItemTemplate);
-					if (InfilTemplate != none)
-					{
-						InfilTemplate.HoursAdded = Modifier.InfilHoursAdded;
-						InfilTemplate.Deterrence = Modifier.RiskReductionPercent;
-						bTemplateChanged = true;
-					}
+					InfilTemplate.HoursAdded = Modifier.InfilHoursAdded;
+					InfilTemplate.Deterrence = Modifier.RiskReductionPercent;
+					bTemplateChanged = true;
 				}
 				break;
 			default:
