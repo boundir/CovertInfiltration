@@ -1907,7 +1907,6 @@ simulated function ClearUnitsFromInfil (XComGameState NewGameState, XComGameStat
 		// Refresh the will recovery project
 		if (UnitState.IsSoldier() && UnitState.UsesWillSystem())
 		{
-			class'X2Helper_Infiltration'.static.DestroyWillRecoveryProject(NewGameState, UnitRef);
 			class'X2Helper_Infiltration'.static.CreateWillRecoveryProject(NewGameState, UnitState);
 		}
 	}

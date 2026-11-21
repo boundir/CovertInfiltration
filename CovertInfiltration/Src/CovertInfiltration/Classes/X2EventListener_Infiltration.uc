@@ -164,10 +164,13 @@ static protected function ApplyPostActionWillLoss(XComGameState_CovertAction Cov
 		if (SlotState.IsSlotFilled())
 		{
 			UnitState = XComGameState_Unit(NewGameState.ModifyStateObject(class'XComGameState_Unit', SlotState.GetAssignedStaff().ObjectID));
-			if (UnitState.UsesWillSystem() && !UnitState.IsInjured() && !UnitState.bCaptured)
+			if (UnitState.UsesWillSystem() && !UnitState.bCaptured)
 			{
-				UnitState.SetCurrentStat(eStat_Will, GetWillLoss(UnitState));
-				UnitState.UpdateMentalState();
+				if (!UnitState.IsInjured())
+				{
+					UnitState.SetCurrentStat(eStat_Will, GetWillLoss(UnitState));
+					UnitState.UpdateMentalState();
+				}
 
 				class'X2Helper_Infiltration'.static.CreateWillRecoveryProject(NewGameState, UnitState);
 			}

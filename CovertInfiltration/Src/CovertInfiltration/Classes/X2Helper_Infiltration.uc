@@ -323,6 +323,15 @@ static function CreateWillRecoveryProject(XComGameState NewGameState, XComGameSt
 	local XComGameState_HeadquartersProjectRecoverWill WillProject;
 	local XComGameState_HeadquartersXCom XComHQ;
 
+	UnitState = XComGameState_Unit(NewGameState.ModifyStateObject(class'XComGameState_Unit', UnitState.ObjectID));
+
+	DestroyWillRecoveryProject(NewGameState, UnitState.GetReference());
+
+	if (UnitState.IsDead() || UnitState.bCaptured || !UnitState.UsesWillSystem() || !UnitState.NeedsWillRecovery())
+	{
+		return;
+	}
+
 	XComHQ = class'X2StrategyElement_DefaultMissionSources'.static.GetAndAddXComHQ(NewGameState);
 	WillProject = XComGameState_HeadquartersProjectRecoverWill(NewGameState.CreateNewStateObject(class'XComGameState_HeadquartersProjectRecoverWill'));
 	WillProject.SetProjectFocus(UnitState.GetReference(), NewGameState);
