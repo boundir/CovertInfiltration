@@ -577,6 +577,7 @@ static protected function EventListenerReturn AfterActionModifyRecoveredLoot (Ob
 	local XComGameState_Item ItemState;
 	local ResourcePackage Package;
 	local int InterceptedQuantity;
+	local XComGameState_BattleData BattleData;
 	
 	LootRecoveredUI = UIInventory_LootRecovered(EventSource);
 	if (LootRecoveredUI == none) return ELR_NoInterrupt;
@@ -592,6 +593,13 @@ static protected function EventListenerReturn AfterActionModifyRecoveredLoot (Ob
 	if (ComplicationState == none) return ELR_NoInterrupt;
 	
 	if (!ComplicationState.bTriggered) return ELR_NoInterrupt;
+
+	// A failed mission spawns no rescue chain (see SpawnRescueMission), so intercepted loot would be lost for good
+	BattleData = XComGameState_BattleData(`XCOMHISTORY.GetSingleGameStateObjectForClass(class'XComGameState_BattleData'));
+	if (!BattleData.bLocalPlayerWon)
+	{
+		return ELR_NoInterrupt;
+	}
 
 	// All checks have passed, we are good to do our magic
 	`CI_Log("Processing Reward Interception");
@@ -1133,6 +1141,7 @@ static protected function PreCompleteStrategyFromTacticalTransfer_RewardIntercep
 	local XComGameState_Reward RewardState;
 	local ResourcePackage Package;
 	local int InterceptedQuantity;
+	local XComGameState_BattleData BattleData;
 	
 	XComHQ = `XCOMHQ;
 	ActivityState = class'XComGameState_Activity'.static.GetActivityFromPrimaryObjectID(XComHQ.MissionRef.ObjectID);
@@ -1145,6 +1154,12 @@ static protected function PreCompleteStrategyFromTacticalTransfer_RewardIntercep
 	if (ComplicationState == none) return;
 
 	if (!ComplicationState.bTriggered) return;
+
+	BattleData = XComGameState_BattleData(`XCOMHISTORY.GetSingleGameStateObjectForClass(class'XComGameState_BattleData'));
+	if (!BattleData.bLocalPlayerWon)
+	{
+		return;
+	}
 
 	// All checks have passed, we are good to do our magic
 	`CI_Log("Processing Reward Interception");
