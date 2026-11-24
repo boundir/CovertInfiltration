@@ -24,6 +24,9 @@ var protected float TimeSinceLastColourSwitch;
 var protected bool bCurrentlyAttention;
 var protected bool bFlashing;
 
+var protected int NewActionsHistoryIndex;
+var protected bool HasNewActions;
+
 const NEW_ACTION_FLASH_DURATION = 1;
 
 var localized string strLabel;
@@ -188,16 +191,31 @@ event Tick (float DeltaTime)
 
 protected function bool AnyNewActions ()
 {
+	local XComGameStateHistory History;
 	local XComGameState_CovertAction ActionState;
 
-	foreach `XCOMHISTORY.IterateByClassType(class'XComGameState_CovertAction', ActionState)
+	History = `XCOMHISTORY;
+
+	if (History.GetCurrentHistoryIndex() == NewActionsHistoryIndex)
+	{
+		return HasNewActions;
+	}
+
+	NewActionsHistoryIndex = History.GetCurrentHistoryIndex();
+	HasNewActions = false;
+
+	foreach History.IterateByClassType(class'XComGameState_CovertAction', ActionState)
 	{
 		if (!class'UIUtilities_Infiltration'.static.ShouldShowCovertAction(ActionState)) continue;		
 
-		if (ActionState.bNewAction) return true;
+		if (ActionState.bNewAction)
+		{
+			HasNewActions = true;
+			break;
+		}
 	}
 
-	return false;
+	return HasNewActions;
 }
 
 /////////////////////////////
@@ -234,4 +252,5 @@ defaultproperties
 {
 	bIsNavigable = false;
 	bProcessesMouseEvents = true;
+	NewActionsHistoryIndex = -1;
 }
