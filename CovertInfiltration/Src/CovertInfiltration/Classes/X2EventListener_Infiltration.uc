@@ -74,6 +74,7 @@ static function CHEventListenerTemplate CreateStrategyListeners()
 	Template.AddCHEvent('CovertActionRisk_AlterChanceModifier', AlterRiskChanceModifier, ELD_Immediate, 99);
 	Template.AddCHEvent('CovertAction_PreventGiveRewards', PreventActionRewards, ELD_Immediate, 99);
 	Template.AddCHEvent('CovertAction_RemoveEntity_ShouldEmptySlots', ShouldEmptySlotsOnActionRemoval, ELD_Immediate, 99);
+	Template.AddCHEvent('StaffUpdated', StaffUpdated_ReturnToPreviousSlot, ELD_OnStateSubmitted, 99);
 	Template.AddCHEvent('ShouldCleanupCovertAction', ShouldCleanupCovertAction, ELD_Immediate, 99);
 	Template.AddCHEvent('SitRepCheckAdditionalRequirements', SitRepCheckAdditionalRequirements, ELD_Immediate, 99);
 	Template.AddCHEvent('CovertActionAllowCheckForProjectOverlap', CovertActionAllowCheckForProjectOverlap, ELD_Immediate, 99);
@@ -300,6 +301,51 @@ static protected function EventListenerReturn ShouldEmptySlotsOnActionRemoval(Ob
 		// do not kick people from finished infiltration - we will do it right before launching the mission
 		Tuple.Data[0].b = false;
 	}
+
+	return ELR_NoInterrupt;
+}
+
+static protected function EventListenerReturn StaffUpdated_ReturnToPreviousSlot(Object EventData, Object EventSource, XComGameState GameState, Name EventID, Object CallbackData)
+{
+	local XComGameStateHistory History;
+	local XComGameState_StaffSlot SlotState, EarlierSlotState;
+	local XComGameState_CovertAction ActionState;
+	local StateObjectReference UnitRef;
+	local bool IsMissionLaunch;
+
+	SlotState = XComGameState_StaffSlot(EventData);
+
+	if (SlotState == none || SlotState.CovertAction.ObjectID == 0 || GameState == none)
+	{
+		return ELR_NoInterrupt;
+	}
+
+	History = `XCOMHISTORY;
+	ActionState = XComGameState_CovertAction(History.GetGameStateForObjectID(SlotState.CovertAction.ObjectID));
+
+	if (ActionState != none && !ActionState.bStarted)
+	{
+		return ELR_NoInterrupt;
+	}
+
+	EarlierSlotState = XComGameState_StaffSlot(History.GetGameStateForObjectID(SlotState.ObjectID, , GameState.HistoryIndex - 1));
+	SlotState = XComGameState_StaffSlot(History.GetGameStateForObjectID(SlotState.ObjectID));
+
+	if (EarlierSlotState == none || SlotState == none)
+	{
+		return ELR_NoInterrupt;
+	}
+
+	UnitRef = EarlierSlotState.AssignedStaff.UnitRef;
+
+	if (UnitRef.ObjectID == 0 || UnitRef.ObjectID == SlotState.AssignedStaff.UnitRef.ObjectID)
+	{
+		return ELR_NoInterrupt;
+	}
+
+	IsMissionLaunch = SlotState.GetMyTemplateName() == 'InfiltrationStaffSlot' && (ActionState == none || ActionState.bCompleted || ActionState.bRemoved);
+
+	class'X2Helper_Infiltration'.static.ReturnUnitToPreviousStaffSlot(UnitRef, IsMissionLaunch);
 
 	return ELR_NoInterrupt;
 }

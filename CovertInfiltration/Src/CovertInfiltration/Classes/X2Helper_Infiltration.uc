@@ -90,6 +90,8 @@ var localized string strChainEffect_Finished;
 var localized string strChainEffect_InProgress;
 var localized string strChainEffect_Halted;
 
+const PREVIOUS_STAFF_SLOT_VALUE = 'CI_PreviousStaffSlot';
+
 // useful when squad is not in HQ
 static function array<StateObjectReference> GetCovertActionSquad(XComGameState_CovertAction CovertAction)
 {
@@ -337,6 +339,71 @@ static function CreateWillRecoveryProject(XComGameState NewGameState, XComGameSt
 	WillProject.SetProjectFocus(UnitState.GetReference(), NewGameState);
 
 	XComHQ.Projects.AddItem(WillProject.GetReference());
+}
+
+// Records the facility slot a unit has just left for a covert action slot, so ReturnUnitToPreviousStaffSlot can put it back.
+static function RememberPreviousStaffSlot(StateObjectReference UnitRef, StateObjectReference PreviousSlotRef)
+{
+	local XComGameState_StaffSlot PreviousSlot;
+	local XComGameState_Unit UnitState;
+	local XComGameState NewGameState;
+
+	PreviousSlot = XComGameState_StaffSlot(`XCOMHISTORY.GetGameStateForObjectID(PreviousSlotRef.ObjectID));
+
+	if (PreviousSlot == none || PreviousSlot.CovertAction.ObjectID != 0)
+	{
+		return;
+	}
+
+	NewGameState = class'XComGameStateContext_ChangeContainer'.static.CreateChangeState("CI: Remember previous staff slot");
+	UnitState = XComGameState_Unit(NewGameState.ModifyStateObject(class'XComGameState_Unit', UnitRef.ObjectID));
+	UnitState.SetUnitFloatValue(PREVIOUS_STAFF_SLOT_VALUE, PreviousSlot.ObjectID, eCleanup_Never);
+
+	`XCOMGAME.GameRuleset.SubmitGameState(NewGameState);
+}
+
+// Puts an unstaffed unit back into the slot recorded by RememberPreviousStaffSlot, if that slot is still free and still accepts the unit.
+static function ReturnUnitToPreviousStaffSlot(StateObjectReference UnitRef, optional bool ForgetOnly)
+{
+	local XComGameStateHistory History;
+	local XComGameState_StaffSlot PreviousSlot;
+	local XComGameState_Unit UnitState;
+	local XComGameState NewGameState;
+	local StaffUnitInfo UnitInfo;
+	local UnitValue SlotValue;
+	local bool IsReturned;
+
+	History = `XCOMHISTORY;
+	UnitState = XComGameState_Unit(History.GetGameStateForObjectID(UnitRef.ObjectID));
+
+	if (UnitState == none || UnitState.StaffingSlot.ObjectID != 0 || !UnitState.GetUnitValue(PREVIOUS_STAFF_SLOT_VALUE, SlotValue))
+	{
+		return;
+	}
+
+	PreviousSlot = XComGameState_StaffSlot(History.GetGameStateForObjectID(int(SlotValue.fValue)));
+	UnitInfo.UnitRef = UnitRef;
+
+	IsReturned = !ForgetOnly
+		&& UnitState.IsAlive() && !UnitState.bCaptured
+		&& PreviousSlot != none && !PreviousSlot.bRemoved && !PreviousSlot.bIsLocked && PreviousSlot.IsSlotEmpty()
+		&& PreviousSlot.ValidUnitForSlot(UnitInfo);
+
+	NewGameState = class'XComGameStateContext_ChangeContainer'.static.CreateChangeState("CI: Return unit to previous staff slot");
+	UnitState = XComGameState_Unit(NewGameState.ModifyStateObject(class'XComGameState_Unit', UnitRef.ObjectID));
+	UnitState.ClearUnitValue(PREVIOUS_STAFF_SLOT_VALUE);
+
+	if (IsReturned)
+	{
+		PreviousSlot.FillSlot(UnitInfo, NewGameState);
+	}
+
+	`XCOMGAME.GameRuleset.SubmitGameState(NewGameState);
+
+	if (IsReturned)
+	{
+		PreviousSlot.UpdateXComHQ();
+	}
 }
 
 static function StrategyCost GetExfiltrationStrategyCost(XComGameState_CovertAction CovertAction)

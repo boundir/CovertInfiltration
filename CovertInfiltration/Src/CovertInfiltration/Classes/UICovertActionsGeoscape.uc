@@ -1341,7 +1341,7 @@ simulated function OnReceiveFocus()
 		}
 		else
 		{
-			ClearUnitsFromAction();
+			ClearUnitsFromAction(true);
 
 			// Need to do this after kicking units as otherwise player will see reduced risks next time he opens this screen
 			class'X2Helper_Infiltration'.static.RecalculateActionRisks(ActionRef);
@@ -1423,15 +1423,22 @@ simulated protected function CleanupSSManager()
 /// Gamestate manipulation ///
 //////////////////////////////
 
-simulated function ClearUnitsFromAction()
+simulated function ClearUnitsFromAction(optional bool ReturnToPreviousSlots)
 {
 	local XComGameState_StaffSlot StaffSlot;
 	local CovertActionStaffSlot CovertActionSlot;
+	local StateObjectReference UnitRef;
 
 	foreach GetAction().StaffSlots(CovertActionSlot)
 	{
 		StaffSlot = XComGameState_StaffSlot(`XCOMHISTORY.GetGameStateForObjectID(CovertActionSlot.StaffSlotRef.ObjectID));
+		UnitRef = StaffSlot.AssignedStaff.UnitRef;
 		StaffSlot.EmptySlot(); // This is noop if the slot is empty
+
+		if (ReturnToPreviousSlots && UnitRef.ObjectID != 0)
+		{
+			class'X2Helper_Infiltration'.static.ReturnUnitToPreviousStaffSlot(UnitRef);
+		}
 	}
 }
 

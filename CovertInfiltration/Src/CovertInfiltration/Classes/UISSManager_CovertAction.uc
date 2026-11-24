@@ -289,6 +289,8 @@ simulated protected function EventListenerReturn OnSquadSelectUpdate(Object Even
 
 	local StateObjectReference UnitRef;
 	local CovertActionStaffSlot CovertActionSlot;
+	local array<StateObjectReference> VacatedUnits;
+	local StateObjectReference PreviousSlotRef;
 	
 	local bool IsSlotFilled;
 	local int i;
@@ -308,16 +310,36 @@ simulated protected function EventListenerReturn OnSquadSelectUpdate(Object Even
 		// Do nothing if evrything is correct already
 		if (UnitRef.ObjectID == StaffSlot.AssignedStaff.UnitRef.ObjectID) continue;
 
+		if (StaffSlot.IsSlotFilled())
+		{
+			VacatedUnits.AddItem(StaffSlot.AssignedStaff.UnitRef);
+		}
+
 		if (IsSlotFilled)
 		{
+			PreviousSlotRef = XComGameState_Unit(History.GetGameStateForObjectID(UnitRef.ObjectID)).StaffingSlot;
+
 			if (!StaffSlot.AssignStaffToSlot(CreateStaffInfo(UnitRef)))
 			{
 				`Redscreen("CI: Failed to assign" @ XComGameState_Unit(`XCOMHISTORY.GetGameStateForObjectId(UnitRef.ObjectID)).GetFullName() @ "to a staff slot");
+			}
+			else
+			{
+				class'X2Helper_Infiltration'.static.RememberPreviousStaffSlot(UnitRef, PreviousSlotRef);
 			}
 		}
 		else
 		{	
 			StaffSlot.EmptySlot();
+		}
+	}
+
+	// Units dropped from the squad go back to the facility slot they were picked from
+	foreach VacatedUnits(UnitRef)
+	{
+		if (XcomHQ.Squad.Find('ObjectID', UnitRef.ObjectID) == INDEX_NONE)
+		{
+			class'X2Helper_Infiltration'.static.ReturnUnitToPreviousStaffSlot(UnitRef);
 		}
 	}
 
