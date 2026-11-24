@@ -94,6 +94,7 @@ static function CHEventListenerTemplate CreateStrategyListeners()
 	Template.AddCHEvent('BlackMarketPurchase', BlackMarketPurchase_OSS, ELD_OnStateSubmitted, 99);
 	Template.AddCHEvent('AddResource', AddResource_OSS, ELD_OnStateSubmitted, 99);
 	Template.AddCHEvent('rjSquadSelect_ExtraInfo', AddSquadSelectSlotNotes, ELD_Immediate, 99);
+	Template.AddCHEvent('UnitHealCompleted', UnitHealCompleted_KeepDeployedStatus, ELD_Immediate, 99);
 	Template.RegisterInStrategy = true;
 
 	return Template;
@@ -149,6 +150,29 @@ static protected function EventListenerReturn CovertActionCompleted(Object Event
 		ApplyPostActionWillLoss(CovertAction, GameState);
 	}
 	
+	return ELR_NoInterrupt;
+}
+
+static protected function EventListenerReturn UnitHealCompleted_KeepDeployedStatus(Object EventData, Object EventSource, XComGameState GameState, Name EventID, Object CallbackData)
+{
+	local XComGameState_StaffSlot SlotState;
+	local XComGameState_Unit UnitState;
+
+	UnitState = XComGameState_Unit(EventData);
+
+	if (UnitState == none || GameState == none)
+	{
+		return ELR_NoInterrupt;
+	}
+
+	SlotState = UnitState.GetStaffSlot();
+
+	if (SlotState != none && SlotState.CovertAction.ObjectID != 0)
+	{
+		UnitState = XComGameState_Unit(GameState.ModifyStateObject(class'XComGameState_Unit', UnitState.ObjectID));
+		UnitState.SetStatus(eStatus_CovertAction);
+	}
+
 	return ELR_NoInterrupt;
 }
 
