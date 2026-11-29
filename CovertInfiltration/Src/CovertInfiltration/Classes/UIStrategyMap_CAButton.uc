@@ -27,9 +27,16 @@ var protected bool bFlashing;
 var protected int NewActionsHistoryIndex;
 var protected bool HasNewActions;
 
+var protected bool WasScanning;
+var protected bool HasWarnedAboutNewActions;
+
 const NEW_ACTION_FLASH_DURATION = 1;
 
 var localized string strLabel;
+var localized string strNewActionsDialogTitle;
+var localized string strNewActionsDialogText;
+var localized string strNewActionsDialogView;
+var localized string strNewActionsDialogScan;
 
 simulated function InitCAButton()
 {
@@ -159,6 +166,7 @@ event Tick (float DeltaTime)
 	if (!bIsVisible || !StrategyMap.bIsVisible || !StrategyMap.bIsFocused) return;
 
 	bNewFlashing = AnyNewActions();
+	WarnAboutNewActionsOnScanStart(bNewFlashing);
 
 	if (bNewFlashing != bFlashing)
 	{
@@ -216,6 +224,55 @@ protected function bool AnyNewActions ()
 	}
 
 	return HasNewActions;
+}
+
+protected function WarnAboutNewActionsOnScanStart(bool AnyNew)
+{
+	local bool IsScanning;
+
+	IsScanning = `GAME.GetGeoscape().IsScanning();
+
+	if (!AnyNew)
+	{
+		HasWarnedAboutNewActions = false;
+	}
+	else if (IsScanning && !WasScanning && !HasWarnedAboutNewActions)
+	{
+		HasWarnedAboutNewActions = true;
+
+		StrategyMap.ToggleScan();
+		IsScanning = false;
+
+		RaiseNewActionsDialog();
+	}
+
+	WasScanning = IsScanning;
+}
+
+protected function RaiseNewActionsDialog()
+{
+	local TDialogueBoxData DialogData;
+
+	DialogData.eType = eDialog_Normal;
+	DialogData.strTitle = strNewActionsDialogTitle;
+	DialogData.strText = strNewActionsDialogText;
+	DialogData.strAccept = strNewActionsDialogView;
+	DialogData.strCancel = strNewActionsDialogScan;
+	DialogData.fnCallback = OnNewActionsDialogClosed;
+
+	Movie.Pres.UIRaiseDialog(DialogData);
+}
+
+simulated protected function OnNewActionsDialogClosed(Name eAction)
+{
+	if (eAction == 'eUIAction_Accept')
+	{
+		class'UIUtilities_Infiltration'.static.UICovertActionsGeoscape();
+	}
+	else if (!`GAME.GetGeoscape().IsScanning())
+	{
+		StrategyMap.ToggleScan();
+	}
 }
 
 /////////////////////////////

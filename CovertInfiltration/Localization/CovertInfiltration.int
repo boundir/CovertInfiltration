@@ -1,5 +1,9 @@
 [UIStrategyMap_CAButton]
 strLabel=COVERT OPS
+strNewActionsDialogTitle=NEW COVERT OPERATIONS
+strNewActionsDialogText=New covert operations are available.
+strNewActionsDialogView=VIEW COVERT OPS
+strNewActionsDialogScan=SCAN ANYWAY
 
 [UICovertActionsGeoscape]
 strRewardHeader=Reward
