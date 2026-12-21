@@ -47,9 +47,9 @@ simulated function UpdateData(XComGameState_CovertAction Action)
 	{
 		mc.BeginFunctionOp("UpdateData");
 		mc.QueueString(Action.GetDisplayName());
-		mc.QueueString("Objectives");
+		mc.QueueString(class'UISquadSelectMissionInfo'.default.m_strObjectives);
 		mc.QueueString(Action.GetObjective());
-		mc.QueueString("Reward:"); // "Difficulty"
+		mc.QueueString(class'UISquadSelectMissionInfo'.default.m_strRewards); // "Difficulty"
 		mc.QueueString(Action.GetRewardDescriptionString()); // eg. Easy
 		mc.QueueString(" "); // "Reward"
 		mc.QueueString(Action.GetRewardDetailsString());
