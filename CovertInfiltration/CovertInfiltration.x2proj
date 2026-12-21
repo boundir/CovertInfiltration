@@ -196,6 +196,12 @@
     <Content Include="Src\CovertInfiltration\Classes\UIListener_ModConfigMenu.uc">
       <SubType>Content</SubType>
     </Content>
+    <Content Include="Src\CovertInfiltration\Classes\UIInventory_VIPListItem_CI.uc">
+      <SubType>Content</SubType>
+    </Content>
+    <Content Include="Src\CovertInfiltration\Classes\UIListener_LootRecovered.uc">
+      <SubType>Content</SubType>
+    </Content>
     <Content Include="Src\CovertInfiltration\Classes\UIListener_RecruitSoldiers.uc">
       <SubType>Content</SubType>
     </Content>

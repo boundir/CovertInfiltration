@@ -229,6 +229,9 @@ strOverviewHeader=INFILTRATION
 [X2ActivityTemplate_Assault]
 strOverviewHeader=ASSAULT
 
+[UIListener_LootRecovered]
+strVIPsHeader=VIPs
+
 [UIListener_AvengerHUD]
 ChainsOverview_Label=Activity Chains
 
