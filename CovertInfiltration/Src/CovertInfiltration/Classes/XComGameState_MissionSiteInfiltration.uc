@@ -93,6 +93,17 @@ protected function SetRegionFromAction ()
 protected function EventListenerReturn OnActionStarted (Object EventData, Object EventSource, XComGameState GameState, Name EventID, Object CallbackData)
 {
 	local XComGameState_MissionSiteInfiltration NewInfiltration;
+	local XComGameState_CovertAction StartedAction;
+	local XComGameState_Activity ActivityState;
+
+	StartedAction = XComGameState_CovertAction(EventSource);
+	ActivityState = GetActivity();
+
+	if (StartedAction == none || ActivityState == none || StartedAction.ObjectID != ActivityState.SecondaryObjectRef.ObjectID)
+	{
+		`CI_Log(GetFuncName() @ "infil" @ ObjectID @ "ignored the start of an action that is not its own");
+		return ELR_NoInterrupt;
+	}
 
 	NewInfiltration = XComGameState_MissionSiteInfiltration(GameState.ModifyStateObject(class'XComGameState_MissionSiteInfiltration', ObjectID));
 
@@ -113,6 +124,17 @@ protected function EventListenerReturn OnActionStarted (Object EventData, Object
 // We could subscribe to the event here, but eh, we already have a catch-all listener there
 function OnActionCompleted (XComGameState NewGameState)
 {
+	if (SoldiersOnMission.Length == 0)
+	{
+		if (MaxAllowedInfil == 0)
+		{
+			// The start of our action was never handled at all
+			CacheDifficulty();
+		}
+
+		RecoverSoldiers();
+	}
+
 	CopyDataFromAction();
 	
 	ApplyFlatRisks();
@@ -319,6 +341,53 @@ static function BuildBonusesDeck ()
 protected function SetSoldiersFromAction ()
 {
 	SoldiersOnMission = class'X2Helper_Infiltration'.static.GetCovertActionSquad(GetSpawningAction());
+}
+
+// For an infil that lost track of its squad: the soldiers stay in the slots of
+// our action until launch, even once the action itself is gone
+function RecoverSoldiers ()
+{
+	local XComGameState_CovertAction ActionState;
+	local XComGameState_Activity ActivityState;
+	local XComGameState_StaffSlot SlotState;
+	local XComGameStateHistory History;
+	local XComGameState_Unit UnitState;
+	local StateObjectReference UnitRef;
+
+	ActivityState = GetActivity();
+
+	if (ActivityState == none || ActivityState.SecondaryObjectRef.ObjectID == 0)
+	{
+		return;
+	}
+
+	History = `XCOMHISTORY;
+
+	foreach `XCOMHQ.Crew(UnitRef)
+	{
+		UnitState = XComGameState_Unit(History.GetGameStateForObjectID(UnitRef.ObjectID));
+
+		if (UnitState == none || !UnitState.IsSoldier())
+		{
+			continue;
+		}
+
+		SlotState = UnitState.GetStaffSlot();
+
+		if (SlotState != none && SlotState.CovertAction.ObjectID == ActivityState.SecondaryObjectRef.ObjectID)
+		{
+			SoldiersOnMission.AddItem(UnitRef);
+		}
+	}
+
+	ActionState = GetSpawningAction();
+
+	if (ActionState != none)
+	{
+		MaxAllowedInfil = class'X2Helper_Infiltration'.static.GetMaxAllowedInfil(SoldiersOnMission, ActionState);
+	}
+
+	`CI_Log(GetFuncName() @ "infil" @ ObjectID @ "had no soldiers and recovered" @ SoldiersOnMission.Length);
 }
 
 function UpdateSitrepTags()

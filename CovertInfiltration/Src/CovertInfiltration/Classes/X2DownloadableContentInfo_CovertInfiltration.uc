@@ -357,6 +357,7 @@ static function OnLoadedSavedGameWithDLCExisting ()
 static event OnLoadedSavedGameToStrategy ()
 {
 	ModVersion_FinalizeStrategy();
+	RepairInfilSoldiers();
 }
 
 ///////////////////
@@ -587,6 +588,97 @@ private static function bool IsUnitInInfilLimbo (StateObjectReference UnitRef, X
 	}
 
 	return true;
+}
+
+static protected function RepairInfilSoldiers ()
+{
+	local XComGameState_MissionSiteInfiltration InfilState;
+	local XComGameState_BattleData BattleData;
+	local XComGameState_StaffSlot SlotState;
+	local XComGameStateHistory History;
+	local XComGameState NewGameState;
+	local StateObjectReference UnitRef;
+	local XComGameState_Unit UnitState;
+
+	History = `XCOMHISTORY;
+	BattleData = XComGameState_BattleData(History.GetSingleGameStateObjectForClass(class'XComGameState_BattleData', true));
+	NewGameState = class'XComGameStateContext_ChangeContainer'.static.CreateChangeState("CI: Repairing infiltration soldiers");
+
+	foreach History.IterateByClassType(class'XComGameState_MissionSiteInfiltration', InfilState)
+	{
+		if (!InfilState.Available || InfilState.SoldiersOnMission.Length > 0)
+		{
+			continue;
+		}
+
+		if (BattleData != none && InfilState.ObjectID == BattleData.m_iMissionID)
+		{
+			continue;
+		}
+
+		InfilState = XComGameState_MissionSiteInfiltration(NewGameState.ModifyStateObject(class'XComGameState_MissionSiteInfiltration', InfilState.ObjectID));
+		InfilState.RecoverSoldiers();
+	}
+
+	foreach `XCOMHQ.Crew(UnitRef)
+	{
+		UnitState = XComGameState_Unit(History.GetGameStateForObjectID(UnitRef.ObjectID));
+
+		if (UnitState == none)
+		{
+			continue;
+		}
+
+		SlotState = UnitState.GetStaffSlot();
+
+		if (SlotState == none || !IsSlotOfMissingInfil(SlotState, BattleData))
+		{
+			continue;
+		}
+
+		`CI_Log(GetFuncName() @ "unit" @ UnitRef.ObjectID @ "is staffed for an infil that no longer exists, releasing");
+
+		SlotState = XComGameState_StaffSlot(NewGameState.ModifyStateObject(class'XComGameState_StaffSlot', SlotState.ObjectID));
+		SlotState.EmptySlot(NewGameState);
+
+		class'X2Helper_Infiltration'.static.CreateWillRecoveryProject(NewGameState, UnitState);
+	}
+
+	if (NewGameState.GetNumGameStateObjects() > 0)
+	{
+		`SubmitGameState(NewGameState);
+	}
+	else
+	{
+		History.CleanupPendingGameState(NewGameState);
+	}
+}
+
+static protected function bool IsSlotOfMissingInfil (XComGameState_StaffSlot SlotState, XComGameState_BattleData BattleData)
+{
+	local XComGameState_MissionSiteInfiltration InfilState;
+	local XComGameState_Activity ActivityState;
+
+	if (SlotState.GetMyTemplateName() != 'InfiltrationStaffSlot')
+	{
+		return false;
+	}
+
+	ActivityState = class'XComGameState_Activity'.static.GetActivityFromSecondaryObjectID(SlotState.CovertAction.ObjectID);
+
+	if (ActivityState == none)
+	{
+		return true;
+	}
+
+	InfilState = XComGameState_MissionSiteInfiltration(`XCOMHISTORY.GetGameStateForObjectID(ActivityState.PrimaryObjectRef.ObjectID));
+
+	if (InfilState == none || InfilState.bRemoved)
+	{
+		return true;
+	}
+
+	return BattleData != none && InfilState.ObjectID == BattleData.m_iMissionID;
 }
 
 /////////////////
@@ -896,6 +988,7 @@ static event OnPostMission ()
 	class'XComGameState_ActivityChain'.static.RemoveEndedChains();
 
 	ModVersion_FinalizeStrategy();
+	RepairInfilSoldiers();
 }
 
 static protected function ResetInfiltrationChosenRoll ()
@@ -1910,6 +2003,11 @@ simulated function ClearUnitsFromInfil (XComGameState NewGameState, XComGameStat
 			class'X2Helper_Infiltration'.static.CreateWillRecoveryProject(NewGameState, UnitState);
 		}
 	}
+}
+
+exec function CI_RepairInfilSoldiers ()
+{
+	RepairInfilSoldiers();
 }
 
 exec function ForceNextEnviromentalSitrep(name SitRep)
