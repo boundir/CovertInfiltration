@@ -1,5 +1,9 @@
 [UIStrategyMap_CAButton]
 strLabel=COVERT OPS
+strNewActionsDialogTitle=NOUVELLES OPÉRATIONS SECRÈTES
+strNewActionsDialogText=De nouvelles opérations secrètes sont disponibles.
+strNewActionsDialogView=VOIR LES OPÉRATIONS
+strNewActionsDialogScan=SCANNER QUAND MÊME
 
 [UICovertActionsGeoscape]
 strRewardHeader=Récompense
@@ -224,6 +228,9 @@ strOverviewHeader=INFILTRATION
 
 [X2ActivityTemplate_Assault] strOverviewHeader=INFILTRATION
 strOverviewHeader=ASSAUT
+
+[UIListener_LootRecovered]
+strVIPsHeader=VIP
 
 [UIListener_AvengerHUD]
 ChainsOverview_Label=Chaînes d'activités

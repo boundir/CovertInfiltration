@@ -2,6 +2,10 @@
 
 [UIStrategyMap_CAButton]
 strLabel=ТАЙНЫЕ ОПЕРАЦИИ
+strNewActionsDialogTitle=НОВЫЕ ТАЙНЫЕ ОПЕРАЦИИ
+strNewActionsDialogText=Доступны новые тайные операции.
+strNewActionsDialogView=ПОСМОТРЕТЬ ОПЕРАЦИИ
+strNewActionsDialogScan=ВСЁ РАВНО СКАНИРОВАТЬ
 
 [UICovertActionsGeoscape]
 strRewardHeader=Награда
@@ -226,6 +230,9 @@ strOverviewHeader=ИНФИЛЬТРАЦИЯ
 
 [X2ActivityTemplate_Assault]
 strOverviewHeader=ШТУРМ
+
+[UIListener_LootRecovered]
+strVIPsHeader=VIP
 
 [UIListener_AvengerHUD]
 ChainsOverview_Label=Цепи Активностей
