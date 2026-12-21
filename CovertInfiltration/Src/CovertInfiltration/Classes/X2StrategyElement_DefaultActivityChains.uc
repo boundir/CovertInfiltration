@@ -477,7 +477,7 @@ static function X2DataTemplate CreateSupplyInterceptionTemplate()
 
 	`CREATE_X2TEMPLATE(class'X2ActivityChainTemplate', Template, 'ActivityChain_SupplyIntercept');
 	
-	Template.Stages.AddItem(ConstructRandomStage('eActivityType_Infiltration', 'Tag_Sabotage',, 'Reward_Container'));
+	Template.Stages.AddItem(ConstructRandomStage('eActivityType_Infiltration', 'Tag_Sabotage',,, 'Reward_Container'));
 
 	Template.PostStageSetup = AttachResCon;
 
